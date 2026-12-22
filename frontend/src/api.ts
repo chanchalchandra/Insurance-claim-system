@@ -113,6 +113,56 @@ export type CompareEvent =
   | ({ type: 'single' } & SingleOutcome)
   | { type: 'single_error'; message: string }
 
+/**
+ * A build with VITE_DEMO=1 has no server: it replays runs recorded from the live
+ * system by scripts/record_demo.py, so it can be hosted as static files.
+ */
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1'
+
+type DemoData = {
+  recorded_at: string
+  health: { status: string; model: string }
+  claims: ClaimSummary[]
+  custom_claims: ClaimSummary[]
+  customers: Customer[]
+  details: Record<string, ClaimDetail>
+  recordings: Record<string, CompareEvent[]>
+}
+
+let demoData: Promise<DemoData> | undefined
+const demo = () =>
+  (demoData ??= fetch(`${import.meta.env.BASE_URL}demo/data.json`).then((r) => {
+    if (!r.ok) throw new Error('The recorded results could not be loaded.')
+    return r.json()
+  }))
+
+export const demoRecordedAt = async () => (await demo()).recorded_at
+
+async function demoGet(path: string): Promise<unknown> {
+  const data = await demo()
+  if (path === '/health') return data.health
+  if (path === '/claims') return data.claims
+  if (path === '/custom-claims') return data.custom_claims
+  if (path === '/customers') return data.customers
+  const detail = data.details[path.replace('/claims/', '')]
+  if (!detail) throw new Error('This claim was not recorded for the demo.')
+  return detail
+}
+
+// Recorded stages are replayed at half their real duration, at most 4 s each, so
+// the run can be followed without long waits. The times shown are the real ones.
+const pause = (seconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, Math.min(seconds * 500, 4000)))
+
+async function replay<T extends CompareEvent>(id: string, keep: (event: CompareEvent) => boolean, onEvent: (event: T) => void) {
+  const events = (await demo()).recordings[id]
+  if (!events) throw new Error('This claim was not recorded for the demo.')
+  for (const event of events.filter(keep)) {
+    if ('seconds' in event && event.type !== 'done') await pause(event.seconds)
+    onEvent(event as T)
+  }
+}
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`/api${path}`, init)
   if (!response.ok) {
@@ -126,7 +176,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return response
 }
 
-const get = async <T>(path: string): Promise<T> => (await request(path)).json()
+const get = async <T>(path: string): Promise<T> =>
+  IS_DEMO ? ((await demoGet(path)) as T) : (await request(path)).json()
 
 export const fetchClaims = () => get<ClaimSummary[]>('/claims')
 export const fetchClaim = (id: string) => get<ClaimDetail>(`/claims/${id}`)
@@ -142,13 +193,17 @@ const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   })
 
-export const createCustomClaim = async (scenario: NewScenario): Promise<ClaimSummary> =>
-  (await post('/custom-claims', scenario)).json()
+export const createCustomClaim = async (scenario: NewScenario): Promise<ClaimSummary> => {
+  if (IS_DEMO) throw new Error('New scenarios need the live system. This demo replays recorded runs.')
+  return (await post('/custom-claims', scenario)).json()
+}
 
 export const processClaim = (id: string, onEvent: (event: StreamEvent) => void) =>
-  stream('/process-claim/stream', id, onEvent)
+  IS_DEMO
+    ? replay(id, (e) => e.type !== 'single' && e.type !== 'single_error', onEvent)
+    : stream('/process-claim/stream', id, onEvent)
 export const compareClaim = (id: string, onEvent: (event: CompareEvent) => void) =>
-  stream('/compare/stream', id, onEvent)
+  IS_DEMO ? replay(id, () => true, onEvent) : stream('/compare/stream', id, onEvent)
 
 async function stream<T extends { type: string }>(path: string, id: string, onEvent: (event: T) => void) {
   const response = await post(path, { claim_id: id })

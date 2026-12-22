@@ -1,5 +1,7 @@
 # Multi-Agent vs. Single-Agent Insurance Claim Adjudication System
 
+**Live demo:** https://chanchalchandra.github.io/Insurance-claim-adjudication-system/ (real runs of both systems, recorded and replayed in the browser, so no API keys are needed)
+
 ## Overview
 This repository contains a production-grade, stateful evaluation framework designed to benchmark a **Multi-Agent System (MAS)** against a **Single-Agent System (NMA)** for end-to-end car insurance claim processing. 
 
@@ -82,6 +84,15 @@ npm install
 npm run dev
 ```
 Run `npm run build` afterwards to update the version served on port 8000.
+
+### Updating the online demo
+The demo replays runs recorded from the live system. To record new ones (this makes real Groq calls) and rebuild:
+```bash
+python -m scripts.record_demo --per-scenario 2
+cd frontend
+VITE_DEMO=1 VITE_BASE=/Insurance-claim-adjudication-system/ npm run build:demo
+```
+Then publish `frontend/dist-demo` to the `gh-pages` branch.
 
 ### 5. Running the Evaluations
 The evaluation runners execute the agents against the 50-claim dataset and output detailed JSON reports containing accuracy, precision/recall, latency, and token metrics.

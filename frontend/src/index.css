@@ -159,3 +159,6 @@ td { vertical-align: top; overflow-wrap: anywhere; }
   .diff { font-size: 14px; }
   .diff td:first-child { width: auto; }
 }
+
+.demo-note { background: #fff6dd; padding: 10px 24px; border-bottom: 1px solid var(--line); }
+.demo-note a { color: var(--blue); font-weight: 600; }

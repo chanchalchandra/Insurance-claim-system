@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { compareClaim, fetchClaim, fetchCustomers, fetchCustomClaims } from './api'
+import { IS_DEMO, compareClaim, fetchClaim, fetchCustomers, fetchCustomClaims } from './api'
 import type { ClaimDetail, ClaimSummary, Customer, SingleOutcome } from './api'
 import { NEXT_STAGE } from './run'
 import type { Run } from './run'
@@ -126,7 +126,7 @@ export function Compare({ claims, selected, onSelect }: { claims: ClaimSummary[]
             ))}
           </select>
         </div>
-        <button onClick={() => setWriting(!writing)} aria-expanded={writing}>{writing ? 'Close form' : 'Write your own scenario'}</button>
+        {!IS_DEMO && <button onClick={() => setWriting(!writing)} aria-expanded={writing}>{writing ? 'Close form' : 'Write your own scenario'}</button>}
         <button className="primary" disabled={busy || !detail || writing} onClick={() => start(selected)}>
           {busy ? 'Comparing…' : result ? 'Compare again' : 'Compare both systems'}
         </button>

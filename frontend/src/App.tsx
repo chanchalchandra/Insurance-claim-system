@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchClaim, fetchClaims, fetchHealth, processClaim } from './api'
+import { DemoNote } from './DemoNote'
+import { IS_DEMO, fetchClaim, fetchClaims, fetchHealth, processClaim } from './api'
 import type { ClaimDetail, ClaimSummary } from './api'
 import { NEXT_STAGE } from './run'
 import type { Run } from './run'
@@ -140,6 +141,7 @@ export default function App() {
           </div>
         </dl>
       </header>
+      {IS_DEMO && <DemoNote />}
 
       {/* Both views stay mounted, so a run continues when you switch. */}
       <div hidden={view !== 'compare'}>
