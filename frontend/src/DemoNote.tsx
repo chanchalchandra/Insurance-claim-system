@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { demoRecordedAt } from './api'
 
-const REPO = 'https://github.com/chanchalchandra/Insurance-claim-adjudication-system'
+const REPO = 'https://github.com/chanchalchandra/Insurance-claim-system'
 
 export function DemoNote() {
   const [date, setDate] = useState('')
